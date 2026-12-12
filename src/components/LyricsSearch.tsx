@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 
 import { useStore } from "../core/store";
-import { openPanel } from "../core/ui";
+import { openPanel, openWelcome } from "../core/ui";
+import { ZAPRET_STEP } from "./Welcome";
 
 interface Candidate {
   id: number;
@@ -86,6 +87,12 @@ export function LyricsSearch() {
         </p>
       )}
       {error && <p className="ls-error">{error}</p>}
+      {error.startsWith("Поиск не работает") && (
+        <p className="ls-hint">
+          Пользуетесь zapret или GoodbyeDPI? Они ломают соединения с lrclib и Genius.{" "}
+          <button onClick={() => openWelcome(ZAPRET_STEP)}>Как это исправить</button>
+        </p>
+      )}
 
       <div className={`ls-results ${busy ? "is-busy" : ""}`}>
         {busy && !results && <p className="ls-empty">Ищем…</p>}

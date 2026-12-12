@@ -50,6 +50,7 @@ export const DEFAULT_SETTINGS: Settings = {
   mediaSource: "",
   appOffsets: {},
   romaji: "under",
+  welcomeDone: true,
 };
 
 /** Applies a settings change locally right away; Rust confirms via `settings:changed`. */

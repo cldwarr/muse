@@ -43,6 +43,26 @@ export function toggleView(v: Exclude<View, "lyrics">) {
   openView(view === v ? "lyrics" : v);
 }
 
+/** The welcome guide opened by hand (Settings → О программе), at a step. */
+let welcome: { step: number } | null = null;
+
+export function openWelcome(step = 0) {
+  welcome = { step };
+  panel = null;
+  view = "lyrics";
+  notify();
+}
+
+export function closeWelcome() {
+  if (!welcome) return;
+  welcome = null;
+  notify();
+}
+
+export function useWelcome(): { step: number } | null {
+  return useSyncExternalStore(subscribe, () => welcome);
+}
+
 export function usePanel(): Panel {
   return useSyncExternalStore(subscribe, () => panel);
 }

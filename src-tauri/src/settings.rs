@@ -73,6 +73,14 @@ pub struct Settings {
     pub romaji: String,
     /// Folder name of the theme whose stylesheet and shader are in use; empty: none.
     pub active_theme: String,
+    /// The welcome guide was gone through or skipped. A settings file from
+    /// before the guide existed counts as done: the guide is for first launches.
+    #[serde(default = "welcomed_before")]
+    pub welcome_done: bool,
+}
+
+fn welcomed_before() -> bool {
+    true
 }
 
 impl Default for Settings {
@@ -112,6 +120,7 @@ impl Default for Settings {
             app_offsets: Default::default(),
             romaji: "under".into(),
             active_theme: String::new(),
+            welcome_done: false,
         }
     }
 }

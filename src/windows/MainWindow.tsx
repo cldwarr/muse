@@ -9,6 +9,7 @@ import { SettingsPage } from "../components/SettingsPage";
 import { Sidebar } from "../components/Sidebar";
 import { TitleBar } from "../components/TitleBar";
 import { UpdateToast } from "../components/UpdateToast";
+import { Welcome } from "../components/Welcome";
 import { nextTrack, prevTrack, togglePlay } from "../core/api";
 import { useMainStyle } from "../core/appearance";
 import { useStore } from "../core/store";
@@ -101,6 +102,7 @@ export function MainWindow() {
       <SettingsPage />
       <UpdateToast />
       <Sidebar light={theme === "light"} />
+      <Welcome />
     </div>
   );
 }

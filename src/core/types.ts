@@ -93,6 +93,8 @@ export interface Settings {
   romaji: RomajiMode;
   /** Folder name of the theme whose stylesheet and shader are in use; empty: none. */
   activeTheme: string;
+  /** The welcome guide was gone through or skipped. */
+  welcomeDone: boolean;
 }
 
 export type RomajiMode = "under" | "instead" | "off";

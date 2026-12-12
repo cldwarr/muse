@@ -38,7 +38,7 @@ import {
 import type { PartsMode } from "../core/parts";
 import type { GameMode, MonitorInfo, RomajiMode, Settings, ThemeSetting } from "../core/types";
 import { useSaving } from "../core/power";
-import { openView, useView } from "../core/ui";
+import { openView, openWelcome, useView } from "../core/ui";
 import { checkForUpdate, installUpdate, openLink, REPO_URL, useUpdate } from "../core/update";
 
 type Tab = "general" | "look" | "about";
@@ -856,6 +856,12 @@ function About({ s }: { s: Settings }) {
           value={s.updateCheck}
           onChange={(updateCheck) => updateSettings({ updateCheck })}
         />
+      </Section>
+
+      <Section title="Знакомство" hint="Короткий гайд: стили, виджет и обои, полезные клавиши и что делать, если тексты не ищутся из-за zapret.">
+        <div className="st-actions">
+          <ActionButton onClick={() => openWelcome()}>Показать приветствие</ActionButton>
+        </div>
       </Section>
 
       <Section title="Ссылки">
