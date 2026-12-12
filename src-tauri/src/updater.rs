@@ -12,7 +12,7 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use crate::state::AppState;
 
-const REPO: &str = "yamete12345/muse";
+const REPO: &str = "cldwarr/muse";
 /// First automatic check after start, then the interval between checks.
 const FIRST_CHECK: Duration = Duration::from_secs(20);
 const INTERVAL: Duration = Duration::from_secs(6 * 60 * 60);
@@ -211,7 +211,7 @@ fn run_installer(path: &std::path::Path) -> Result<(), String> {
 
 /// Opens one of the app's own links in the default browser.
 pub fn open_link(url: &str) -> Result<(), String> {
-    const ALLOWED: [&str; 4] = ["https://github.com/yamete12345/muse", "https://lrclib.net", "https://genius.com", "https://tauri.app"];
+    const ALLOWED: [&str; 4] = ["https://github.com/cldwarr/muse", "https://lrclib.net", "https://genius.com", "https://tauri.app"];
     if !ALLOWED.iter().any(|a| url == *a || url.starts_with(&format!("{a}/"))) {
         return Err("ссылка не из списка разрешённых".into());
     }

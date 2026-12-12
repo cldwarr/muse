@@ -55,7 +55,15 @@ pub async fn get(
 }
 
 pub async fn search(http: &reqwest::Client, query: &[(&str, &str)]) -> reqwest::Result<Vec<Record>> {
-    http.get(format!("{BASE}/search")).query(query).send().await?.error_for_status()?.json().await
+    // Free-text search can take lrclib well over the client's usual 10 s.
+    http.get(format!("{BASE}/search"))
+        .query(query)
+        .timeout(std::time::Duration::from_secs(25))
+        .send()
+        .await?
+        .error_for_status()?
+        .json()
+        .await
 }
 
 /// Picks the record that best matches the track: synced lyrics first, then

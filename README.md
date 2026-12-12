@@ -10,11 +10,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/yamete12345/muse/releases/latest"><img alt="Скачать" src="https://img.shields.io/github/v/release/yamete12345/muse?style=for-the-badge&label=%D1%81%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C&color=0b0d0f&labelColor=1c252b"></a>
+  <a href="https://github.com/cldwarr/muse/releases/latest"><img alt="Скачать" src="https://img.shields.io/github/v/release/cldwarr/muse?style=for-the-badge&label=%D1%81%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C&color=0b0d0f&labelColor=1c252b"></a>
   &nbsp;
   <img alt="Windows 10 и 11" src="https://img.shields.io/badge/Windows-10%20%C2%B7%2011-1c252b?style=for-the-badge&labelColor=0b0d0f">
   &nbsp;
-  <a href="https://github.com/yamete12345/muse/releases"><img alt="Загрузки" src="https://img.shields.io/github/downloads/yamete12345/muse/total?style=for-the-badge&label=%D0%B7%D0%B0%D0%B3%D1%80%D1%83%D0%B7%D0%BA%D0%B8&color=1c252b&labelColor=0b0d0f"></a>
+  <a href="https://github.com/cldwarr/muse/releases"><img alt="Загрузки" src="https://img.shields.io/github/downloads/cldwarr/muse/total?style=for-the-badge&label=%D0%B7%D0%B0%D0%B3%D1%80%D1%83%D0%B7%D0%BA%D0%B8&color=1c252b&labelColor=0b0d0f"></a>
 </p>
 
 <br>
@@ -224,11 +224,11 @@ MUSE слушает то же, что и вы. Spotify, Яндекс Музык�
 
 ## Установка
 
-1. Скачайте `MUSE_x.y.z_x64-setup.exe` со страницы [последней версии](https://github.com/yamete12345/muse/releases/latest).
+1. Скачайте `MUSE_x.y.z_x64-setup.exe` со страницы [последней версии](https://github.com/cldwarr/muse/releases/latest).
 2. Запустите установщик. Нужна Windows 10 или 11.
 3. Включите музыку — MUSE подхватит её сама.
 
-Дальше MUSE обновляется сама: когда выходит новая версия, появляется уведомление с кнопкой «Обновить». Проверить вручную можно в «Настройки → О программе». Если что-то пошло не так, приложите журнал («Настройки → Общие → Журнал») к [сообщению о проблеме](https://github.com/yamete12345/muse/issues/new).
+Дальше MUSE обновляется сама: когда выходит новая версия, появляется уведомление с кнопкой «Обновить». Проверить вручную можно в «Настройки → О программе». Если что-то пошло не так, приложите журнал («Настройки → Общие → Журнал») к [сообщению о проблеме](https://github.com/cldwarr/muse/issues/new).
 
 ## Приватность
 

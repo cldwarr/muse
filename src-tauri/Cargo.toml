@@ -22,7 +22,10 @@ tauri-plugin-dialog = "2"
 zip = { version = "2", default-features = false, features = ["deflate"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "gzip"] }
+# Certificates: the system's own store as well as the bundled list. With only
+# the bundled list, an antivirus or proxy that inspects HTTPS (common on
+# Windows 10) makes every lyrics request fail.
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "rustls-tls-native-roots", "gzip"] }
 tokio = { version = "1", features = ["time", "macros"] }
 scraper = "0.20"
 regex = "1"

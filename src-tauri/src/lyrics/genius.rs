@@ -21,6 +21,7 @@ pub async fn search(http: &reqwest::Client, query: &str, limit: usize) -> reqwes
         .get("https://genius.com/api/search/multi")
         .query(&[("per_page", per_page.as_str()), ("q", query)])
         .header(reqwest::header::USER_AGENT, UA)
+        .timeout(std::time::Duration::from_secs(20))
         .send()
         .await?
         .error_for_status()?

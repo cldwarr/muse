@@ -9,7 +9,7 @@ import { openLink } from "../../core/update";
 import { CloseIcon } from "../Icons";
 import { ActionButton, Section } from "./controls";
 
-const GUIDE = "https://github.com/yamete12345/muse/blob/main/docs/THEMES.md";
+const GUIDE = "https://github.com/cldwarr/muse/blob/main/docs/THEMES.md";
 
 /** Installed themes, installing and removing them, and saving the current look as one. */
 export function ThemesSection() {

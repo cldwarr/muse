@@ -45,6 +45,37 @@ fn preview(text: &str) -> String {
         .join(" / ")
 }
 
+/// The whole cause of a network error: reqwest's own message only says that
+/// sending failed, the reason (a certificate, a timeout) sits in its sources.
+pub fn describe(e: &reqwest::Error) -> String {
+    let mut out = e.to_string();
+    let mut source = std::error::Error::source(e);
+    while let Some(s) = source {
+        out.push_str(": ");
+        out.push_str(&s.to_string());
+        source = s.source();
+    }
+    out
+}
+
+/// Why a source did not answer, in words for the user.
+fn reason(e: &reqwest::Error) -> &'static str {
+    let full = describe(e).to_lowercase();
+    if full.contains("certificate") || full.contains("unknownissuer") {
+        "сертификат не прошёл проверку: HTTPS перехватывает антивирус или прокси"
+    } else if e.is_timeout() {
+        "не ответил вовремя"
+    } else if e.is_connect() {
+        "не удалось подключиться: нет интернета или сайт заблокирован"
+    } else if e.is_status() {
+        "ответил ошибкой"
+    } else if e.is_decode() {
+        "прислал непонятный ответ"
+    } else {
+        "ошибка сети"
+    }
+}
+
 pub async fn search(app: &AppHandle, query: &str) -> Result<Vec<Candidate>, String> {
     let state = app.state::<AppState>();
     let http = state.http.clone();
@@ -57,11 +88,16 @@ pub async fn search(app: &AppHandle, query: &str) -> Result<Vec<Candidate>, Stri
     let lrclib_query = [("q", query)];
     let (lrc, gen) = tokio::join!(lrclib::search(&http, &lrclib_query), genius::search(&http, query, 5));
     if let (Err(a), Err(b)) = (&lrc, &gen) {
-        crate::log_warn!("lyrics", "manual search failed: lrclib: {a}; genius: {b}");
-        return Err("lrclib и Genius сейчас не отвечают, попробуйте чуть позже".into());
+        crate::log_warn!("lyrics", "manual search failed: lrclib: {}; genius: {}", describe(a), describe(b));
+        let (ra, rb) = (reason(a), reason(b));
+        return Err(if ra == rb {
+            format!("Поиск не работает: lrclib и Genius — {ra}")
+        } else {
+            format!("Поиск не работает: lrclib — {ra}; Genius — {rb}")
+        });
     }
     let mut records = lrc.unwrap_or_else(|e| {
-        crate::log_warn!("lyrics", "lrclib search failed: {e}");
+        crate::log_warn!("lyrics", "lrclib search failed: {}", describe(&e));
         Vec::new()
     });
     records.retain(lrclib::Record::usable);
@@ -100,7 +136,7 @@ pub async fn search(app: &AppHandle, query: &str) -> Result<Vec<Candidate>, Stri
     // Genius songs that lrclib did not already cover.
     let seen: Vec<(String, String)> = out.iter().map(|c| (fold(&c.artist), fold(&c.title))).collect();
     for hit in gen.unwrap_or_else(|e| {
-        crate::log_warn!("lyrics", "genius search failed: {e}");
+        crate::log_warn!("lyrics", "genius search failed: {}", describe(&e));
         Vec::new()
     }) {
         if seen.contains(&(fold(&hit.artist), fold(&hit.title))) {

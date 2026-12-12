@@ -78,7 +78,11 @@ async fn find(http: &reqwest::Client, m: &MediaState) -> Option<LyricsPayload> {
     let mut plain_fallback: Option<lrclib::Record> = None;
     if duration.is_some() {
         for (a, t) in exact {
-            if let Ok(Some(r)) = lrclib::get(http, a, t, &m.album, duration).await {
+            let got = lrclib::get(http, a, t, &m.album, duration).await;
+            if let Err(e) = &got {
+                crate::log_warn!("lyrics", "lrclib lookup failed: {}", search::describe(e));
+            }
+            if let Ok(Some(r)) = got {
                 if r.has_synced() || r.instrumental {
                     return Some(from_record(key, r));
                 }

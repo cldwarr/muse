@@ -299,7 +299,7 @@ pub fn run() {
             settings.autostart = app.autolaunch().is_enabled().unwrap_or(false);
 
             let http = reqwest::Client::builder()
-                .user_agent(concat!("MUSE/", env!("CARGO_PKG_VERSION"), " (https://github.com/yamete12345/muse)"))
+                .user_agent(concat!("MUSE/", env!("CARGO_PKG_VERSION"), " (https://github.com/cldwarr/muse)"))
                 .timeout(std::time::Duration::from_secs(10))
                 .build()?;
 

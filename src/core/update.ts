@@ -86,4 +86,4 @@ export function initUpdates() {
   });
 }
 
-export const REPO_URL = "https://github.com/yamete12345/muse";
+export const REPO_URL = "https://github.com/cldwarr/muse";
