@@ -131,6 +131,7 @@ export function ThemesSection() {
   return (
     <Section
       title="Темы"
+      folded
       hint="Готовое оформление главного окна, виджета и обоев сразу; у темы может быть свой фон и свой стиль. Размеры и расположение остаются ваши."
     >
       {themes.length > 0 && <div className="st-presets">{themes.map(card)}</div>}

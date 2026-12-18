@@ -84,7 +84,7 @@ export function LyricStyleEditor({ value: l, onChange, allowAutoSize, linked, hi
         {size && anchorRow}
       </Section>
 
-      <Section title="Цвет и эффекты">
+      <Section title="Цвет и эффекты" hint="Цвет выделения, яркость строк, размытие и свечение" folded>
         <Row label="Цвет выделения" hint="Цвет пропетых слов и свечения" disabled={linked}>
           <ColorField value={l.accent} disabled={linked} onChange={(accent) => onChange({ accent })} />
         </Row>
@@ -93,7 +93,7 @@ export function LyricStyleEditor({ value: l, onChange, allowAutoSize, linked, hi
         <Slider label="Свечение" value={l.glow} min={0} max={2.5} step={0.05} format={times} disabled={linked} onChange={(glow) => onChange({ glow })} />
       </Section>
 
-      <Section title="Анимация">
+      <Section title="Анимация" hint="Как заливаются слова и прокручивается текст" folded>
         <Row label="Заливка слов" disabled={linked}>
           <Segmented<FillMode>
             value={l.fill}
@@ -151,7 +151,7 @@ export function SceneEditor({
         ? `Фон темы не запустился, вместо него цвета обложки. ${shaderError.split("\n")[0]}`
         : "Фон рисует шейдер активной темы";
   return (
-    <Section title="Фон" hint={fromTheme && shader && shaderError ? themeHint : (hint ?? (linked ? "Фон берётся из главного окна" : themeHint))}>
+    <Section title="Фон" hero hint={fromTheme && shader && shaderError ? themeHint : (hint ?? (linked ? "Фон берётся из главного окна" : themeHint))}>
       <BackgroundPicker scene={s} shader={shader} withTheme={!!shader || fromTheme} disabled={linked} onChange={(background) => onChange({ background })} />
       {solid && (
         <Row label="Цвет фона" disabled={linked}>
@@ -187,5 +187,5 @@ const BEAT_HINTS: Partial<Record<BackgroundMode, string>> = {
   silk: "На каждый удар баса по складкам шёлка вспыхивает блик",
   aurora: "На каждый удар баса сияние разгорается ярче",
   lava: "На каждый удар баса капли лавы набухают",
-  bokeh: "На каждый удар баса огни вспыхивают",
+  reeded: "На каждый удар баса вспыхивают грани стекла",
 };

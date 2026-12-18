@@ -37,8 +37,8 @@ export interface LyricStyle {
 
 /** "gradient": the cover's colors flowing; "animated": the blurred cover itself, lighter on the GPU. */
 /** "theme": the active theme's own shader (core/themes.ts); the gradient where there is none. */
-/** "silk", "aurora", "lava", "bokeh": painted scenes in four of the cover's colours (core/background.ts). */
-export type BackgroundMode = "gradient" | "animated" | "static" | "solid" | "theme" | "silk" | "aurora" | "lava" | "bokeh";
+/** "silk", "aurora", "lava", "reeded": painted scenes in four of the cover's colours (core/background.ts). */
+export type BackgroundMode = "gradient" | "animated" | "static" | "solid" | "theme" | "silk" | "aurora" | "lava" | "reeded";
 
 export interface SceneStyle {
   background: BackgroundMode;
@@ -293,7 +293,10 @@ export function matchPreset(l: LyricStyle, list: Preset[] = PRESETS): string | n
 /** Shallow merge with defaults, one level deep for the nested lyric style. */
 function merge<T extends { lyrics: LyricStyle }>(defaults: T, stored: unknown): T {
   const s = (stored && typeof stored === "object" ? stored : {}) as Partial<T>;
-  return { ...defaults, ...s, lyrics: { ...defaults.lyrics, ...(s.lyrics ?? {}) } };
+  const out = { ...defaults, ...s, lyrics: { ...defaults.lyrics, ...(s.lyrics ?? {}) } };
+  // 0.6.1's "bokeh" became reeded glass.
+  if ((out as { background?: string }).background === "bokeh") (out as { background?: string }).background = "reeded";
+  return out;
 }
 
 /** Linked surfaces copy the main window's look but keep their own size and position. */

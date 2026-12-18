@@ -19,12 +19,12 @@ const KINDS: Record<BackgroundMode, [string, ReactNode]> = {
   silk: ["Шёлк", icon(<><path d="M3 8c4-4 7 4 11 0s5-2 7-1" /><path d="M3 13c4-4 7 4 11 0s5-2 7-1" /><path d="M3 18c4-4 7 4 11 0s5-2 7-1" /></>)],
   aurora: ["Сияние", icon(<><path d="M4 19c1-6 0-10 2-14M9 19c1-6 0-9 2-12M14 19c1-5 0-8 2-11M19 19c.5-4 0-6 1.5-8" /><path d="M18 3.5v2M17 4.5h2" /></>)],
   lava: ["Лава", icon(<><path d="M9 3h6l2 14a3 3 0 0 1-3 3h-4a3 3 0 0 1-3-3z" /><circle cx="12" cy="8" r="1.6" /><circle cx="11" cy="14" r="2.2" /></>)],
-  bokeh: ["Боке", icon(<><circle cx="8" cy="9" r="4" /><circle cx="16.5" cy="7" r="2.5" /><circle cx="15" cy="16" r="4.5" /><circle cx="6" cy="17.5" r="1.5" /></>)],
+  reeded: ["Стекло", icon(<><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M8.5 4v16M12 4v16M15.5 4v16" /></>)],
   solid: ["Цвет", icon(<rect x="5" y="5" width="14" height="14" rx="4" fill="currentColor" fillOpacity="0.35" />)],
   theme: ["Из темы", icon(<path d="M12 3c.6 4.2 2.8 6.4 7 7-4.2.6-6.4 2.8-7 7-.6-4.2-2.8-6.4-7-7 4.2-.6 6.4-2.8 7-7z" />)],
 };
 
-const ORDER: BackgroundMode[] = ["gradient", "animated", "static", "silk", "aurora", "lava", "bokeh", "solid"];
+const ORDER: BackgroundMode[] = ["gradient", "animated", "static", "silk", "aurora", "lava", "reeded", "solid"];
 
 /** Pixels of one card's picture: a wider piece than the card shows, so each look is recognisable. */
 const THUMB = { width: 240, height: 500 };
@@ -114,9 +114,6 @@ export function BackgroundPicker({
 
   return (
     <div className={`bgp-block ${disabled ? "is-disabled" : ""}`}>
-      <div className="st-row-label">
-        <span>Тип фона</span>
-      </div>
       <div className="bgp" ref={row} role="radiogroup" aria-label="Тип фона">
         {modes.map((mode, i) => {
           const [label, glyph] = KINDS[mode];

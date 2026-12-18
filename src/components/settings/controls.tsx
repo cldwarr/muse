@@ -1,16 +1,48 @@
-import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, type ReactNode, useState } from "react";
 
-export function Section({ title, hint, children, aside }: { title: string; hint?: string; children: ReactNode; aside?: ReactNode }) {
+/** Which folded sections are open, by title; kept while the app runs. */
+const opened = new Map<string, boolean>();
+
+interface SectionProps {
+  title: string;
+  hint?: string;
+  children: ReactNode;
+  aside?: ReactNode;
+  /** Folds away under its title: for settings people rarely change. */
+  folded?: boolean;
+  /** The main section of a page, set apart from the rest. */
+  hero?: boolean;
+}
+
+export function Section({ title, hint, children, aside, folded, hero }: SectionProps) {
+  const [open, setOpen] = useState(() => opened.get(title) ?? false);
+  const toggle = () => {
+    opened.set(title, !open);
+    setOpen(!open);
+  };
+  const shown = !folded || open;
   return (
-    <section className="st-section">
-      <div className="st-section-head">
-        <div>
-          <h3>{title}</h3>
-          {hint && <p>{hint}</p>}
+    <section className={`st-section ${folded ? "is-folded" : ""} ${shown ? "is-open" : ""} ${hero ? "is-hero" : ""}`}>
+      {folded ? (
+        <button className="st-section-head st-section-toggle" aria-expanded={open} onClick={toggle}>
+          <div>
+            <h3>{title}</h3>
+            {hint && <p>{hint}</p>}
+          </div>
+          <svg className="st-chevron" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+      ) : (
+        <div className="st-section-head">
+          <div>
+            <h3>{title}</h3>
+            {hint && <p>{hint}</p>}
+          </div>
+          {aside}
         </div>
-        {aside}
-      </div>
-      <div className="st-card">{children}</div>
+      )}
+      {shown && <div className="st-card">{children}</div>}
     </section>
   );
 }

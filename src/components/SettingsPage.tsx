@@ -350,14 +350,17 @@ const keepSize = (src: LyricStyle, dst: LyricStyle): LyricStyle => ({ ...src, fo
  * text (and background) settings are not shown at all, so nothing repeats.
  */
 function LookTab({ s }: { s: Settings }) {
-  const [surface, setSurface] = useState<Surface>("main");
+  const [surface, setSurface] = useState<Surface>(lastSurface);
+  const pick = (v: Surface) => {
+    lastSurface = v;
+    setSurface(v);
+  };
   return (
     <>
-      <ThemesSection />
       <div className="st-surfaces">
         <Segmented<Surface>
           value={surface}
-          onChange={setSurface}
+          onChange={pick}
           options={[
             ["main", "Главное окно"],
             ["widget", "Виджет"],
@@ -368,9 +371,35 @@ function LookTab({ s }: { s: Settings }) {
       {surface === "main" && <MainPage s={s} />}
       {surface === "widget" && <WidgetPage s={s} />}
       {surface === "wallpaper" && <WallpaperPage s={s} />}
+      <ThemesSection />
+      {surface === "main" && (
+        <Section title="Сбросить" hint="Вернуть стандартный вид">
+          <div className="st-actions">
+            <ResetButton label="Главное окно" onReset={resetMain} />
+            <ResetButton label="Всё: окно, виджет и обои" onReset={resetAll} />
+          </div>
+        </Section>
+      )}
+      {surface === "widget" && (
+        <Section title="Сбросить" hint="Вернуть стандартный вид виджета">
+          <div className="st-actions">
+            <ResetButton label="Виджет" onReset={resetWidget} />
+          </div>
+        </Section>
+      )}
+      {surface === "wallpaper" && (
+        <Section title="Сбросить" hint="Вернуть стандартный вид обоев">
+          <div className="st-actions">
+            <ResetButton label="Обои" onReset={resetWall} />
+          </div>
+        </Section>
+      )}
     </>
   );
 }
+
+/** The surface being edited, kept when the settings close and open again. */
+let lastSurface: Surface = "main";
 
 function MainPage({ s }: { s: Settings }) {
   const m = ownMain(s);
@@ -378,6 +407,7 @@ function MainPage({ s }: { s: Settings }) {
   return (
     <>
       <Preview variant="main" look={m.lyrics} scene={m} />
+      <SceneEditor value={m} hint={s.wallpaperLinked ? "Этот же фон и на обоях" : undefined} onChange={(p) => setMain(s, p)} />
       <PresetPicker current={m.lyrics} scene={m} onPick={(p) => pickMain(s, p)} />
       <LyricStyleEditor
         value={m.lyrics}
@@ -385,7 +415,6 @@ function MainPage({ s }: { s: Settings }) {
         hint={followers.length ? `Так же выглядят ${joinRu(followers)}: они повторяют главное окно` : undefined}
         onChange={(p) => setMainLyrics(s, p)}
       />
-      <SceneEditor value={m} hint={s.wallpaperLinked ? "Этот же фон и на обоях" : undefined} onChange={(p) => setMain(s, p)} />
       <Section title="Интерфейс">
         <Row label="Панель плеера">
           <Segmented
@@ -408,12 +437,6 @@ function MainPage({ s }: { s: Settings }) {
           format={(v) => `${v} с`}
           onChange={(idleSeconds) => setMain(s, { idleSeconds })}
         />
-      </Section>
-      <Section title="Сбросить" hint="Вернуть стандартный вид">
-        <div className="st-actions">
-          <ResetButton label="Главное окно" onReset={resetMain} />
-          <ResetButton label="Всё: окно, виджет и обои" onReset={resetAll} />
-        </div>
       </Section>
     </>
   );
@@ -611,11 +634,6 @@ function WidgetPage({ s }: { s: Settings }) {
         />
       </Section>
 
-      <Section title="Сбросить" hint="Вернуть стандартный вид виджета">
-        <div className="st-actions">
-          <ResetButton label="Виджет" onReset={resetWidget} />
-        </div>
-      </Section>
     </>
   );
 }
@@ -709,9 +727,9 @@ function WallpaperPage({ s }: { s: Settings }) {
       </Section>
       {!linked && (
         <>
+          <SceneEditor value={w} onChange={(p) => set(p)} />
           <PresetPicker current={w.lyrics} scene={w} onPick={(p) => pickWall(s, p, m)} />
           <LyricStyleEditor part="look" hideAlign value={w.lyrics} onChange={(p) => setWallLyrics(s, p, m)} />
-          <SceneEditor value={w} onChange={(p) => set(p)} />
         </>
       )}
 
@@ -772,11 +790,6 @@ function WallpaperPage({ s }: { s: Settings }) {
         </Row>
       </Section>
 
-      <Section title="Сбросить" hint="Вернуть стандартный вид обоев">
-        <div className="st-actions">
-          <ResetButton label="Обои" onReset={resetWall} />
-        </div>
-      </Section>
     </>
   );
 }

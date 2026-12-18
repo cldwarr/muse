@@ -75,7 +75,7 @@
 
 | Поле | Значения |
 |---|---|
-| `background` | `gradient` (цвета обложки), `animated` (живая обложка), `static`, `silk` (шёлк), `aurora` (северное сияние), `lava` (лавовая лампа), `bokeh` (боке), `solid` (цвет), `theme` (свой шейдер темы) |
+| `background` | `gradient` (цвета обложки), `animated` (живая обложка), `static`, `silk` (шёлк), `aurora` (северное сияние), `lava` (лавовая лампа), `reeded` (рифлёное стекло), `solid` (цвет), `theme` (свой шейдер темы) |
 | `bgColor` | цвет для `solid`, `#rrggbb` |
 | `bgBrightness` | 0.3–1.8 |
 | `bgSaturation` | 0–2 |
