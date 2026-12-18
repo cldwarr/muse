@@ -1,14 +1,19 @@
 /**
- * Living cover-art background, in one of two looks: several rotating, warped
- * copies of a tiny pre-blurred cover ("cover", the lighter one), or the cover
- * melted into its colors and stirred, pulsing with the beat ("gradient").
+ * Living cover-art background: several rotating, warped copies of a tiny
+ * pre-blurred cover ("cover", the lighter one), the cover melted into its
+ * colors and stirred, pulsing with the beat ("gradient"), or a painted scene
+ * in the cover's colors (silk, aurora, lava, bokeh).
  * Rendered at a fraction of the window resolution and stretched by the
  * compositor, so it costs little on the GPU.
  */
 import { onFrame } from "./ticker";
 
+/** Painted scenes in the cover's colours (see SCENE_PREFIX). */
+export type SceneLook = "silk" | "aurora" | "lava" | "bokeh";
 /** "custom": a theme's own fragment shader (see THEME_PREFIX). */
-export type BackgroundLook = "cover" | "gradient" | "custom";
+export type BackgroundLook = "cover" | "gradient" | "custom" | SceneLook;
+
+export const isScene = (look: string): look is SceneLook => look === "silk" || look === "aurora" || look === "lava" || look === "bokeh";
 
 /**
  * The gradient has crisp edges, so it needs more detail than the blurred
@@ -189,6 +194,214 @@ vec3 cover(vec2 uv) { return mix(texture2D(uA, uv).rgb, texture2D(uB, uv).rgb, u
 #line 1
 `;
 
+/**
+ * The scenes (silk, aurora, lava, bokeh) are painted, not made of the cover:
+ * they take four of its colours (uC0..uC3, the most present first) and fade
+ * them with the cover. They get the beat, the phases and the blurred cover too.
+ */
+const SCENE_PREFIX = TONE + `
+uniform sampler2D uA;
+uniform sampler2D uB;
+uniform float uBeat;
+uniform float uMid;
+uniform vec4 uPhA;
+uniform vec3 uC0;
+uniform vec3 uC1;
+uniform vec3 uC2;
+uniform vec3 uC3;
+
+vec3 cover(vec2 uv) { return mix(texture2D(uA, uv).rgb, texture2D(uB, uv).rgb, uMix); }
+mat2 rot(float a) { float s = sin(a), c = cos(a); return mat2(c, -s, s, c); }
+float hash1(float n) { return fract(sin(n) * 43758.5453); }
+float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(float x) {
+  float i = floor(x), f = fract(x);
+  return mix(hash1(i), hash1(i + 1.0), f * f * (3.0 - 2.0 * f));
+}
+/** One of the four colours by number (0..3). */
+vec3 pal(float k) { return k < 0.5 ? uC0 : k < 1.5 ? uC1 : k < 2.5 ? uC2 : uC3; }
+/** The colour as a light: the same hue at full strength, so dark covers still glow. */
+vec3 glow(vec3 c) {
+  float m = max(max(c.r, c.g), c.b);
+  float l = dot(c, vec3(0.299, 0.587, 0.114));
+  return mix(vec3(l), c, 1.25) / max(m, 0.22);
+}
+`;
+
+/**
+ * Silk: one sheet of satin in long, slow folds. Each fold catches the light in
+ * a soft highlight along its ridge, the hollows go deep; the cloth's colour
+ * drifts between two colours of the cover. A beat makes the sheen flare.
+ */
+const SILK_FRAG = SCENE_PREFIX + `
+/** The cloth's height: long folds side by side, bent and bunched by slow waves along them. */
+float silk(vec2 q, float t) {
+  vec4 a = uPhA;
+  float bend = 0.95 * sin(q.y * 0.5 + t * 0.06 + a.x) + 0.4 * sin(q.y * 1.05 - t * 0.045 + a.y + q.x * 0.35);
+  float u = q.x + bend;
+  float h = sin(u * 1.35 + 0.25 * sin(q.y * 0.8 + t * 0.07 + a.w) + t * 0.1 + a.z);
+  h += 0.38 * sin(u * 2.6 - t * 0.07 + a.w + q.y * 0.3);
+  h += 0.12 * sin(dot(q, vec2(0.6, 1.4)) + t * 0.09 + a.x);
+  return h;
+}
+
+void main() {
+  float t = uTime;
+  vec2 p = vUv - 0.5;
+  p.x *= uAspect;
+  vec2 q = rot(-0.65) * p * 4.3;
+  float e = 0.01;
+  float h = silk(q, t);
+  vec2 g = vec2(silk(q + vec2(e, 0.0), t) - h, silk(q + vec2(0.0, e), t) - h) / e;
+  vec3 n = normalize(vec3(-g, 1.1));
+  vec3 L = normalize(vec3(-0.55 + 0.3 * sin(t * 0.04 + uPhA.y), 0.45, 0.7));
+  vec3 H = normalize(L + vec3(0.0, 0.0, 1.0));
+  float diff = max(dot(n, L), 0.0);
+  float spec = pow(max(dot(n, H), 0.0), 22.0);
+  // Satin glows softly along the slopes that face the light, not only at the top.
+  float sheen = pow(max(dot(n, L), 0.0), 6.0);
+  float hollow = smoothstep(-1.3, 0.9, h);
+
+  float m = smoothstep(-0.8, 0.8, sin(dot(p, vec2(1.1, -0.9)) + t * 0.04 + uPhA.x) + 0.3 * h);
+  vec3 cloth = mix(uC0, uC1, m);
+  cloth = mix(vec3(dot(cloth, vec3(0.299, 0.587, 0.114))), cloth, 1.25);
+  vec3 shine = mix(glow(cloth), vec3(1.0), 0.35);
+
+  vec3 col = cloth * (0.16 + 1.05 * diff) * (0.38 + 0.62 * hollow);
+  col += glow(cloth) * 0.35 * sheen;
+  col += shine * 0.9 * spec * (1.0 + 1.1 * uBeat);
+  gl_FragColor = vec4(tone(col), 1.0);
+}`;
+
+/**
+ * Aurora: curtains of light over a night sky. Each has a sharp lower edge that
+ * waves slowly, rays that bunch up in its folds, and fades upward from one
+ * colour of the cover into another. Stars twinkle faintly behind; a beat
+ * makes the curtains flare.
+ */
+const AURORA_FRAG = SCENE_PREFIX + `
+/** x: how bright the curtain is here; y: how far above its lower edge. */
+vec2 curtain(vec2 p, float base, float t, float ph, float fade) {
+  float x = p.x;
+  float edge = base + 0.16 * sin(x * 1.3 + t * 0.11 + ph) + 0.06 * sin(x * 2.9 - t * 0.19 + ph * 1.7)
+             + 0.02 * sin(x * 6.2 + t * 0.37 + ph);
+  float d = p.y - edge;
+  float xw = x + 0.07 * sin(x * 3.1 + t * 0.17 + ph) + 0.02 * d * sin(t * 0.3 + ph);
+  float rays = 0.3 + 0.7 * noise(xw * 24.0 + t * 0.3 + ph * 5.0);
+  rays *= 0.55 + 0.45 * noise(xw * 7.0 - t * 0.12 + ph * 3.0);
+  float patches = 0.25 + 0.75 * smoothstep(0.15, 0.85, noise(x * 1.4 + t * 0.06 + ph * 2.0));
+  float lower = smoothstep(-0.02, 0.01, d);
+  // Rays reach up to different heights; the lower edge burns brightest.
+  float reach = 0.35 + 0.65 * noise(xw * 9.0 + t * 0.1 + ph * 4.0);
+  float upper = exp(-max(d, 0.0) * fade / reach);
+  float edgeGlow = 1.0 + 1.4 * exp(-max(d, 0.0) * 40.0);
+  return vec2(lower * upper * rays * patches * edgeGlow, d);
+}
+
+void main() {
+  vec2 p = vUv - 0.5;
+  p.x *= uAspect;
+  float t = uTime;
+  vec3 deep = vec3(0.01, 0.018, 0.04) + 0.04 * uC3;
+  vec3 col = mix(deep, vec3(0.025, 0.05, 0.075) + 0.05 * uC0, smoothstep(0.55, -0.5, p.y));
+
+  vec2 sg = vec2(vUv.x * uAspect, vUv.y) * 70.0;
+  float s = hash2(floor(sg));
+  float star = step(0.975, s) * smoothstep(0.45, 0.0, length(fract(sg) - 0.5));
+  col += vec3(0.75, 0.8, 1.0) * star * (0.35 + 0.35 * sin(t * (1.0 + 2.0 * s) + s * 90.0)) * smoothstep(-0.2, 0.45, p.y);
+
+  vec3 low = glow(uC0);
+  vec3 high = glow(uC1);
+  vec3 third = glow(uC2);
+  float flare = 1.0 + 0.85 * uBeat;
+  vec2 c1 = curtain(p, -0.02 + 0.04 * sin(t * 0.05 + uPhA.x), t, uPhA.x, 5.0);
+  vec2 c2 = curtain(p, 0.16 + 0.04 * cos(t * 0.04 + uPhA.y), t * 1.2, uPhA.y + 2.1, 7.0);
+  vec2 c3 = curtain(p, -0.17 + 0.03 * sin(t * 0.06 + uPhA.z), t * 0.85, uPhA.z + 4.2, 8.0);
+  col += mix(low, high, smoothstep(0.0, 0.22, c1.y)) * c1.x * 0.85 * flare;
+  col += mix(third, high, smoothstep(0.0, 0.18, c2.y)) * c2.x * 0.6 * flare;
+  col += mix(low, third, smoothstep(0.0, 0.16, c3.y)) * c3.x * 0.5 * flare;
+  // The glow they cast low over the horizon.
+  col += low * 0.05 * smoothstep(0.1, -0.55, p.y);
+  gl_FragColor = vec4(tone(col), 1.0);
+}`;
+
+/**
+ * Lava: a lava lamp. Big drops of the cover's colours rise and sink slowly,
+ * merge and pull apart, glossy inside with a soft halo around them.
+ * A beat makes them swell for a moment.
+ */
+const LAVA_FRAG = SCENE_PREFIX + `
+void main() {
+  vec2 p = vUv - 0.5;
+  p.x *= uAspect;
+  float t = uTime * 0.55;
+  float swell = 1.0 + 0.14 * uBeat;
+  float f = 0.0;
+  vec3 tint = vec3(0.0);
+  for (int i = 0; i < 6; i++) {
+    float fi = float(i);
+    float s1 = hash1(fi * 7.13 + 1.0), s2 = hash1(fi * 3.71 + 2.0), s3 = hash1(fi * 1.93 + 3.0);
+    float x = ((fi + 0.5) / 6.0 - 0.5 + 0.12 * (s1 - 0.5)) * uAspect * 0.9 + 0.08 * sin(t * (0.07 + 0.05 * s3) + fi * 2.0 + uPhA.x);
+    float y = 0.55 * sin(t * (0.05 + 0.05 * s2) + s3 * 6.283 + uPhA.y);
+    float r = (0.13 + 0.09 * s2) * swell;
+    // Drops stretch a little as they rise and sink.
+    vec2 d = (p - vec2(x, y)) * vec2(1.0, 0.82);
+    float k = r * r / (dot(d, d) + 0.0004);
+    f += k;
+    tint += pal(mod(fi, 4.0)) * k;
+  }
+  // The lamp's warm pool at the bottom, where the wax gathers.
+  float pool = 0.05 / (pow(max(p.y + 0.62, 0.0), 2.0) + 0.02) * 0.04;
+  f += pool;
+  tint += uC0 * pool;
+  tint /= max(f, 0.0001);
+  tint = mix(vec3(dot(tint, vec3(0.299, 0.587, 0.114))), tint, 1.25);
+
+  vec3 bg = mix(uC3 * 0.22, uC2 * 0.12, vUv.y) + 0.015;
+  float inside = smoothstep(0.9, 1.06, f);
+  // Glossy wax: lighter inside, a bright rim where the drop's surface turns away.
+  float core = smoothstep(1.0, 4.0, f);
+  float rim = smoothstep(1.0, 1.1, f) * (1.0 - smoothstep(1.15, 1.7, f));
+  vec3 drop = tint * (0.75 + 0.55 * core) + glow(tint) * 0.22 * rim;
+  float halo = smoothstep(0.35, 0.95, f) * 0.35;
+  vec3 col = mix(bg + glow(tint) * 0.25 * halo, drop, inside);
+  gl_FragColor = vec4(tone(col), 1.0);
+}`;
+
+/**
+ * Bokeh: out-of-focus lights in the cover's colours over its blurred colours,
+ * as if seen through a lens far from focus. Each drifts and breathes on its own,
+ * the small ones brighter and sharper, the big ones faint; a beat lights them up.
+ */
+const BOKEH_FRAG = SCENE_PREFIX + `
+void main() {
+  vec2 p = vUv - 0.5;
+  p.x *= uAspect;
+  float t = uTime;
+  vec3 col = cover(rot(t * 0.01 + uPhA.w) * p * 0.32 + 0.5) * 0.55;
+  float flash = 1.0 + 0.75 * uBeat;
+  vec2 span = vec2(uAspect * 0.5 + 0.3, 0.8);
+  for (int i = 0; i < 24; i++) {
+    float fi = float(i);
+    float s1 = hash1(fi * 12.98 + 0.3), s2 = hash1(fi * 78.23 + 0.7), s3 = hash1(fi * 37.71 + 1.1), s4 = hash1(fi * 4.17 + 1.9);
+    vec2 c = vec2(s1, s2) + vec2(0.006 + 0.01 * s3, 0.004 + 0.008 * s4) * t * (s4 > 0.5 ? 1.0 : -1.0) + 0.02 * vec2(sin(t * 0.2 + fi), cos(t * 0.17 + fi));
+    c = (fract(c) * 2.0 - 1.0) * span;
+    // Mostly small lights, a few big ones close to the lens.
+    float r = 0.03 + 0.16 * s3 * s3;
+    float d = length(p - c);
+    float disc = smoothstep(r, r * (0.88 - 0.3 * s3), d);
+    float ring = smoothstep(r * 0.5, r * 0.95, d) * disc;
+    float breathe = 0.55 + 0.45 * sin(t * (0.25 + 0.35 * s4) + s1 * 6.283);
+    float a = (0.16 + 0.34 * (1.0 - s3)) * breathe;
+    col += glow(pal(mod(fi, 4.0))) * (disc + 0.6 * ring) * a * flash;
+  }
+  gl_FragColor = vec4(tone(col), 1.0);
+}`;
+
+const SCENES: Record<SceneLook, string> = { silk: SILK_FRAG, aurora: AURORA_FRAG, lava: LAVA_FRAG, bokeh: BOKEH_FRAG };
+/** How dark each scene is next to its colours, for the window's own background (see tone()). */
+const SCENE_TONE: Record<SceneLook, number> = { silk: 0.9, aurora: 0.25, lava: 0.5, bokeh: 0.65 };
+
 const TEX = 64;
 const SCALE = 1 / 6;
 const FADE_S = 1.8;
@@ -220,6 +433,10 @@ export class MeshBackground {
   /** Gradient look: random phases and strengths of its moves, eased toward a new roll per song. */
   private seed = rollSeed();
   private seedTarget = this.seed.slice();
+  /** Scenes: the four colours of the cover on screen (A) and of the one fading in (B). */
+  private palA: Palette;
+  private palB: Palette;
+  private readonly look: BackgroundLook;
   onTone: ((rgb: [number, number, number]) => void) | null = null;
 
   /** The gradient and a theme's shader: a sharper texture at a higher resolution. */
@@ -232,6 +449,7 @@ export class MeshBackground {
     fragment?: string,
   ) {
     this.rich = look !== "cover";
+    this.look = look;
     const gl = canvas.getContext("webgl", {
       alpha: false,
       antialias: false,
@@ -246,7 +464,10 @@ export class MeshBackground {
     const prog = gl.createProgram()!;
     for (const [type, src] of [
       [gl.VERTEX_SHADER, VERT],
-      [gl.FRAGMENT_SHADER, look === "custom" ? THEME_PREFIX + (fragment ?? "") : look === "gradient" ? GRADIENT_FRAG : COVER_FRAG],
+      [
+        gl.FRAGMENT_SHADER,
+        look === "custom" ? THEME_PREFIX + (fragment ?? "") : isScene(look) ? SCENES[look] : look === "gradient" ? GRADIENT_FRAG : COVER_FRAG,
+      ],
     ] as const) {
       const sh = gl.createShader(type)!;
       gl.shaderSource(sh, src);
@@ -265,14 +486,16 @@ export class MeshBackground {
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
 
-    for (const name of ["uA", "uB", "uMix", "uTime", "uTheme", "uAspect", "uBright", "uSat", "uBeat", "uMid", "uPhA", "uPhB", "uPhC", "uAmpW", "uAmpF"])
+    for (const name of ["uA", "uB", "uMix", "uTime", "uTheme", "uAspect", "uBright", "uSat", "uBeat", "uMid", "uPhA", "uPhB", "uPhC", "uAmpW", "uAmpF", "uC0", "uC1", "uC2", "uC3"])
       this.u[name] = gl.getUniformLocation(prog, name);
     gl.uniform1i(this.u.uA, 0);
     gl.uniform1i(this.u.uB, 1);
 
     this.texA = this.makeTexture(0);
     this.texB = this.makeTexture(1);
-    this.upload(this.texA, 0, downsample(fallbackCover(), this.rich));
+    const idle = fallbackCover();
+    this.palA = this.palB = palette(idle);
+    this.upload(this.texA, 0, downsample(idle, this.rich));
 
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(canvas);
@@ -327,7 +550,7 @@ export class MeshBackground {
       const sat = this.saturation;
       const v = light
         ? (l + (c - l) * 0.8 * sat) * 0.42 + 0.56 * 255 * Math.min(this.brightness, 1.2)
-        : (l + (c - l) * 1.35 * sat) * 0.6 * 0.9 * this.brightness;
+        : (l + (c - l) * 1.35 * sat) * 0.6 * 0.9 * this.brightness * (isScene(this.look) ? SCENE_TONE[this.look] : 1);
       return Math.round(Math.min(255, Math.max(0, v)));
     }) as [number, number, number];
   }
@@ -340,6 +563,7 @@ export class MeshBackground {
       if (this.fading) this.swap();
       const small = downsample(src, this.rich);
       this.average = averageColor(small);
+      if (isScene(this.look)) this.palB = palette(src);
       this.upload(this.texB, 1, small);
       // A new song rearranges the moves a little.
       this.seedTarget = rollSeed(this.seedTarget);
@@ -356,6 +580,7 @@ export class MeshBackground {
 
   private swap() {
     [this.texA, this.texB] = [this.texB, this.texA];
+    [this.palA, this.palB] = [this.palB, this.palA];
     const gl = this.gl;
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.texA);
@@ -416,6 +641,14 @@ export class MeshBackground {
       gl.uniform4f(this.u.uPhC, r[8], r[9], r[10], r[11]);
       gl.uniform4f(this.u.uAmpW, r[12], r[13], r[14], r[15]);
       gl.uniform3f(this.u.uAmpF, r[16], r[17], r[18]);
+    }
+    if (isScene(this.look)) {
+      const m = smoothstep(this.mix);
+      const names = ["uC0", "uC1", "uC2", "uC3"] as const;
+      names.forEach((name, i) => {
+        const [a, b] = [this.palA[i], this.palB[i]];
+        gl.uniform3f(this.u[name], a[0] + (b[0] - a[0]) * m, a[1] + (b[1] - a[1]) * m, a[2] + (b[2] - a[2]) * m);
+      });
     }
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
@@ -487,6 +720,56 @@ function downsample(src: CanvasImageSource, rich = false): HTMLCanvasElement {
   const o = rich ? 32 : 4;
   ctx.drawImage(src, -o, -o, size + 2 * o, size + 2 * o);
   return c;
+}
+
+type Palette = [number, number, number][];
+
+/**
+ * Four colours of a cover for the scenes, 0..1: the most present first, each
+ * clearly different from those before it. Vivid colours count for more than
+ * their area, so a small bright detail can win over a large grey field.
+ * A cover with fewer colours gets lighter and darker shades of the ones it has.
+ */
+export function palette(src: CanvasImageSource): Palette {
+  const N = 24;
+  const c = document.createElement("canvas");
+  c.width = c.height = N;
+  const ctx = c.getContext("2d", { willReadFrequently: true })!;
+  ctx.filter = "blur(1px)";
+  ctx.drawImage(src, -1, -1, N + 2, N + 2);
+  return pickPalette(ctx.getImageData(0, 0, N, N).data);
+}
+
+/** palette() on raw RGBA pixels. */
+export function pickPalette(d: ArrayLike<number>): Palette {
+  const bins = new Map<number, { r: number; g: number; b: number; n: number; w: number }>();
+  for (let i = 0; i < d.length; i += 4) {
+    const [r, g, b] = [d[i], d[i + 1], d[i + 2]];
+    const key = ((r >> 5) << 6) | ((g >> 5) << 3) | (b >> 5);
+    const sat = (Math.max(r, g, b) - Math.min(r, g, b)) / 255;
+    const bin = bins.get(key) ?? { r: 0, g: 0, b: 0, n: 0, w: 0 };
+    bin.r += r;
+    bin.g += g;
+    bin.b += b;
+    bin.n += 1;
+    bin.w += 1 + 3 * sat;
+    bins.set(key, bin);
+  }
+  const ranked = [...bins.values()].sort((x, y) => y.w - x.w).map((b) => [b.r / b.n, b.g / b.n, b.b / b.n] as [number, number, number]);
+  const out: [number, number, number][] = [];
+  const far = (c: number[], min: number) => out.every((o) => Math.hypot(c[0] - o[0], c[1] - o[1], c[2] - o[2]) > min);
+  for (const min of [72, 40, 16]) {
+    for (const c of ranked) if (out.length < 4 && far(c, min)) out.push(c);
+    if (out.length >= 4) break;
+  }
+  if (!out.length) out.push([70, 58, 110]);
+  for (let i = 0; out.length < 4; i++) {
+    const [r, g, b] = out[i % out.length];
+    const k = i % 2 ? 0.55 : 1.45;
+    const lift = k > 1 ? 18 : 0;
+    out.push([Math.min(255, r * k + lift), Math.min(255, g * k + lift), Math.min(255, b * k + lift)]);
+  }
+  return out.map((c) => c.map((v) => v / 255) as [number, number, number]);
 }
 
 function averageColor(c: HTMLCanvasElement): [number, number, number] {

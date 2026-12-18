@@ -37,7 +37,8 @@ export interface LyricStyle {
 
 /** "gradient": the cover's colors flowing; "animated": the blurred cover itself, lighter on the GPU. */
 /** "theme": the active theme's own shader (core/themes.ts); the gradient where there is none. */
-export type BackgroundMode = "gradient" | "animated" | "static" | "solid" | "theme";
+/** "silk", "aurora", "lava", "bokeh": painted scenes in four of the cover's colours (core/background.ts). */
+export type BackgroundMode = "gradient" | "animated" | "static" | "solid" | "theme" | "silk" | "aurora" | "lava" | "bokeh";
 
 export interface SceneStyle {
   background: BackgroundMode;

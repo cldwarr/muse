@@ -4,7 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
 import { useStickyCover } from "../core/appearance";
-import { MeshBackground, noiseDataUrl } from "../core/background";
+import { isScene, MeshBackground, noiseDataUrl, type BackgroundLook } from "../core/background";
 import { frameRateOf, useSaving } from "../core/power";
 import { useStore } from "../core/store";
 import type { SceneStyle } from "../core/style";
@@ -31,7 +31,13 @@ export function Background({ light, scene, syncWindow = true }: Props) {
   const shader = useThemeShader();
   const [broken, setBroken] = useState<string | null>(null);
   const custom = scene.background === "theme" && !!shader && broken !== shader ? shader : null;
-  const look = custom ? "custom" : scene.background === "gradient" || scene.background === "theme" ? "gradient" : "cover";
+  const look: BackgroundLook = custom
+    ? "custom"
+    : isScene(scene.background)
+      ? scene.background
+      : scene.background === "gradient" || scene.background === "theme"
+        ? "gradient"
+        : "cover";
   const canvasKey = custom ? `custom-${hash(custom)}` : look;
   const beat = look !== "cover" && scene.bgBeat && !solid && !still;
 

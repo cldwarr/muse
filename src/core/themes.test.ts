@@ -25,7 +25,7 @@ describe("themes", () => {
     const looks = themeLooks(
       theme({
         main: {
-          background: "lava",
+          background: "plasma",
           bgSaturation: 9,
           lyrics: { glow: 100, font: "comic", accent: "#ff00aa", fontSize: 200, evil: "x" },
         },

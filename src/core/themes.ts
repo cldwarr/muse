@@ -73,7 +73,7 @@ const LYRIC_RULES: Rules<LyricStyle> = {
 };
 
 const SCENE_RULES: Rules<SceneStyle> = {
-  background: { oneOf: ["gradient", "animated", "static", "solid", "theme"] },
+  background: { oneOf: ["gradient", "animated", "static", "solid", "theme", "silk", "aurora", "lava", "bokeh"] },
   bgColor: { color: [] },
   bgBrightness: { num: [0.3, 1.8] },
   bgSaturation: { num: [0, 2] },

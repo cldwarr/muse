@@ -393,6 +393,83 @@
   white-space: nowrap;
 }
 
+/* ---- Background picker ---- */
+
+.st-bgs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 0 14px;
+  transition: opacity 0.25s ease;
+}
+
+.st-bgs.is-disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.st-bgs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 10px;
+}
+
+.st-bg {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.st-bg-swatch {
+  display: block;
+  height: 48px;
+  border-radius: 12px;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 0 0 0 transparent;
+  transition:
+    box-shadow 0.2s ease,
+    transform 0.35s var(--ease-spring);
+}
+
+.st-bg:hover .st-bg-swatch {
+  transform: translateY(-2px);
+}
+
+.st-bg.is-on .st-bg-swatch {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 0 0 2px rgba(var(--text-rgb), 0.85);
+}
+
+.st-bg-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.st-bg.is-on .st-bg-name {
+  color: rgb(var(--text-rgb));
+}
+
+.st-bg:focus-visible {
+  outline: none;
+}
+
+.st-bg:focus-visible .st-bg-swatch {
+  box-shadow: 0 0 0 2px rgba(var(--text-rgb), 0.5);
+}
+
 /* ---- Slider ---- */
 
 .st-slider-control {
