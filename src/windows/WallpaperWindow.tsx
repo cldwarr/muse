@@ -6,6 +6,7 @@ import { Background } from "../components/Background";
 import { NoteIcon } from "../components/Icons";
 import { LiveCover } from "../components/LiveCover";
 import { LyricsView } from "../components/LyricsView";
+import { NowPlayingCard } from "../components/NowPlayingCard";
 import { useWallpaperStyle } from "../core/appearance";
 import { useSaving } from "../core/power";
 import { useStore } from "../core/store";
@@ -75,6 +76,17 @@ function fly(root: HTMLElement, src: string, from: DOMRect, fromPose: Pose | nul
   anim.oncancel = done;
 }
 
+/** Side of the card's artwork: a fifth of the screen's height, within reason. */
+const cardSize = () => Math.round(Math.min(260, Math.max(150, window.innerHeight * 0.2)));
+
+/** What the card says about a song without synced lyrics. */
+function noteOf(kind: string | null): string | null {
+  if (kind === "instrumental") return "Инструментал";
+  if (kind === "plain") return "Текст без синхронизации";
+  if (kind === "none") return "Текст не найден";
+  return null;
+}
+
 /** Full-screen lyrics living in the desktop's wallpaper layer, behind the icons. */
 export function WallpaperWindow() {
   const theme = useResolvedTheme();
@@ -137,7 +149,8 @@ export function WallpaperWindow() {
     const to = p.toBig ? big.current : small.current;
     if (to && cover && root.current) {
       pending.current = null;
-      fly(root.current, cover, p.from, p.pose, to, p.toBig ? [10, 22] : [22, 10]);
+      const bigRadius = look.artStyle === "vinyl" ? Math.round(cardSize() * 0.085) : 22;
+      fly(root.current, cover, p.from, p.pose, to, p.toBig ? [10, bigRadius] : [bigRadius, 10]);
     }
   });
   useLayoutEffect(() => {
@@ -161,7 +174,12 @@ export function WallpaperWindow() {
       <div className={`wallpaper-stage ${artOnly ? "is-hidden" : ""}`} style={stage}>
         <LyricsView mode="wallpaper" look={look.lyrics} />
       </div>
-      {artOnly && (
+      {artOnly && look.artStyle === "vinyl" && (
+        <div className={`wallpaper-art wallpaper-art-card is-${look.artPosition} ${byAir ? "is-arriving" : ""}`} key={media!.key}>
+          <NowPlayingCard coverRef={big} size={cardSize()} note={noteOf(lyricsKind)} />
+        </div>
+      )}
+      {artOnly && look.artStyle !== "vinyl" && (
         <div className={`wallpaper-art is-${look.artPosition} ${byAir ? "is-arriving" : ""}`} key={media!.key}>
           <div ref={big} className={`wallpaper-art-cover ${cover ? "has-cover" : ""}`}>
             {cover ? <LiveCover src={cover} halo /> : <NoteIcon size={72} />}

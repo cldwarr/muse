@@ -69,7 +69,7 @@ export function Background({ light, scene, syncWindow = true }: Props) {
     };
   }, [solid, look, syncWindow, custom]);
 
-  useEffect(() => bg.current?.setCover(cover), [cover, solid, canvasKey]);
+  useEffect(() => void bg.current?.setCover(cover), [cover, solid, canvasKey]);
   useEffect(() => bg.current?.setPlaying(playing), [playing, solid, canvasKey]);
   useEffect(() => bg.current?.setFps(fps), [fps, solid, canvasKey]);
   useEffect(() => bg.current?.setTheme(light), [light, solid, canvasKey]);

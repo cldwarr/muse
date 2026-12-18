@@ -97,6 +97,8 @@ export interface WallpaperStyle extends SceneStyle {
   trackCorner: Corner;
   /** Where the large artwork goes when a song has no synced lyrics. */
   artPosition: "left" | "center" | "right";
+  /** What shows there: the card with a spinning record, or the artwork alone. */
+  artStyle: "vinyl" | "cover";
   /** Width of the lyrics column, fraction of the screen. */
   width: number;
   showTrack: boolean;
@@ -165,6 +167,7 @@ export const DEFAULT_WALLPAPER: WallpaperStyle = {
   position: "left",
   trackCorner: "bottom-left",
   artPosition: "center",
+  artStyle: "vinyl",
   width: 0.62,
   showTrack: true,
   dim: 0,

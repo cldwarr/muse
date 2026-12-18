@@ -14,6 +14,7 @@ import { NoteIcon, PenIcon, SearchIcon } from "./Icons";
 import { Logo } from "./Logo";
 import { PlainLyrics } from "./PlainLyrics";
 import { LineMenu } from "./LineMenu";
+import { NowPlayingCard } from "./NowPlayingCard";
 import { ShareDialog } from "./ShareDialog";
 
 export type LyricsMode = "main" | "widget" | "wallpaper";
@@ -148,7 +149,7 @@ export function LyricsView({ mode, look, style, suspended }: Props) {
     status = <Status title="Ищем текст" loading />;
   } else if (current.kind === "none") {
     status = (
-      <Status title="Текст не найден" hint={isMain ? "Его нет ни в lrclib, ни в Genius" : undefined}>
+      <Status title="Текст не найден" hint={isMain ? "Его нет ни в lrclib, ни в Genius" : undefined} card={isMain}>
         {isMain && (
           <div className="status-actions">
             <button className="link-button link-button-primary" onClick={() => openPanel("editor")}>
@@ -165,7 +166,7 @@ export function LyricsView({ mode, look, style, suspended }: Props) {
       </Status>
     );
   } else if (current.kind === "instrumental") {
-    status = <Status title="Инструментальная композиция" icon />;
+    status = isMain ? <Status title="Инструментальная композиция" card /> : <Status title="Инструментальная композиция" icon />;
   } else if (current.kind === "plain") {
     status = isMain ? <PlainLyrics text={current.text} source={current.source} /> : <Status title="Текст без синхронизации" />;
   }
@@ -219,16 +220,20 @@ function Status({
   hint,
   loading,
   icon,
+  card,
   children,
 }: {
   title: string;
   hint?: string;
   loading?: boolean;
   icon?: boolean;
+  /** The song's card above the message (the main window, when there is nothing to sing along to). */
+  card?: boolean;
   children?: React.ReactNode;
 }) {
   return (
-    <div className="status" key={title}>
+    <div className={`status ${card ? "has-card" : ""}`} key={title}>
+      {card && <NowPlayingCard size={150} progress={false} className="status-card" />}
       {icon && <NoteIcon size={36} className="status-icon" />}
       <div className="status-title">
         {title}

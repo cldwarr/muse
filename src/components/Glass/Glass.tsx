@@ -16,6 +16,10 @@ interface GlassProps extends HTMLAttributes<HTMLElement> {
   /** Large surfaces skip refraction: it is the expensive part. */
   large?: boolean;
   active?: boolean;
+  /** A colour washed into the glass, "r, g, b" (like iOS's .tint()); the cover's accent, say. */
+  tint?: string;
+  /** How strong the tint is, 0..1. */
+  tintAlpha?: number;
   children?: ReactNode;
   disabled?: boolean;
   type?: "button";
@@ -26,7 +30,7 @@ interface GlassProps extends HTMLAttributes<HTMLElement> {
  * shadow, and a highlight that follows the cursor (see core/light.ts).
  */
 export const Glass = forwardRef<HTMLElement, GlassProps>(function Glass(
-  { as = "div", variant = "panel", radius, refraction = 26, blur = 6, large = false, active, className, style, children, ...rest },
+  { as = "div", variant = "panel", radius, refraction = 26, blur = 6, large = false, active, tint, tintAlpha = 0.22, className, style, children, ...rest },
   ref,
 ) {
   const el = useRef<HTMLElement>(null);
@@ -63,10 +67,11 @@ export const Glass = forwardRef<HTMLElement, GlassProps>(function Glass(
   }, [refract, r, blur, refraction]);
 
   const Tag = as as "div";
-  const classes = ["lg", `lg-${variant}`, refract ? "lg-refract" : "lg-simple", active ? "is-active" : "", className ?? ""]
+  const classes = ["lg", `lg-${variant}`, refract ? "lg-refract" : "lg-simple", active ? "is-active" : "", tint ? "lg-tinted" : "", className ?? ""]
     .filter(Boolean)
     .join(" ");
   const css: CSSProperties = { ...style, ["--lg-r" as string]: `${r}px` };
+  if (tint) Object.assign(css, { "--lg-tint": tint, "--lg-tint-a": tintAlpha });
 
   return (
     <Tag ref={el as React.Ref<HTMLDivElement>} className={classes} style={css} {...rest}>

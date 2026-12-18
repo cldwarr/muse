@@ -749,7 +749,17 @@ function WallpaperPage({ s }: { s: Settings }) {
             ]}
           />
         </Row>
-        <Row label="Большая обложка" hint="Когда у песни нет текста">
+        <Row label="Когда у песни нет текста">
+          <Segmented
+            value={w.artStyle}
+            onChange={(artStyle) => set({ artStyle })}
+            options={[
+              ["vinyl", "Пластинка"],
+              ["cover", "Обложка"],
+            ]}
+          />
+        </Row>
+        <Row label="Где её показывать">
           <Segmented
             value={w.artPosition}
             onChange={(artPosition) => set({ artPosition })}

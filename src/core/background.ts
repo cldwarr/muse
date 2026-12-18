@@ -229,47 +229,70 @@ vec3 glow(vec3 c) {
 `;
 
 /**
- * Silk: one sheet of satin in long, slow folds. Each fold catches the light in
- * a soft highlight along its ridge, the hollows go deep; the cloth's colour
- * drifts between two colours of the cover. A beat makes the sheen flare.
+ * Silk: liquid satin filling the screen in the cover's main colour. Broad
+ * folds run across it, bent and curled into loops by slow currents; their
+ * crests catch thin, bright highlights, their hollows go a deeper shade, and
+ * a second colour of the cover glows through in places. Specks of dust drift
+ * in front. A beat makes the highlights flare.
  */
 const SILK_FRAG = SCENE_PREFIX + `
-/** The cloth's height: long folds side by side, bent and bunched by slow waves along them. */
-float silk(vec2 q, float t) {
+/**
+ * Where the folds are at q: the phases of the big folds (x) and the smaller
+ * ones across them (y), after two slow currents carried the cloth along.
+ */
+vec2 folds(vec2 q, float t) {
   vec4 a = uPhA;
-  float bend = 0.95 * sin(q.y * 0.5 + t * 0.06 + a.x) + 0.4 * sin(q.y * 1.05 - t * 0.045 + a.y + q.x * 0.35);
-  float u = q.x + bend;
-  float h = sin(u * 1.35 + 0.25 * sin(q.y * 0.8 + t * 0.07 + a.w) + t * 0.1 + a.z);
-  h += 0.38 * sin(u * 2.6 - t * 0.07 + a.w + q.y * 0.3);
-  h += 0.12 * sin(dot(q, vec2(0.6, 1.4)) + t * 0.09 + a.x);
-  return h;
+  vec2 w = q;
+  w += 0.6 * vec2(sin(q.y * 0.65 + t * 0.045 + a.x), sin(q.x * 0.55 - t * 0.04 + a.y));
+  w += 0.38 * vec2(sin(w.y * 1.35 - t * 0.06 + a.z), sin(w.x * 1.25 + t * 0.055 + a.w));
+  return vec2(w.x * 1.2 + w.y * 0.3 + t * 0.07 + a.z, w.x * 2.2 - w.y * 0.95 - t * 0.05 + a.w);
 }
+
+float height(vec2 f) { return sin(f.x) + 0.42 * sin(f.y); }
 
 void main() {
   float t = uTime;
   vec2 p = vUv - 0.5;
   p.x *= uAspect;
-  vec2 q = rot(-0.65) * p * 4.3;
-  float e = 0.01;
-  float h = silk(q, t);
-  vec2 g = vec2(silk(q + vec2(e, 0.0), t) - h, silk(q + vec2(0.0, e), t) - h) / e;
+  vec2 q = rot(-1.1) * p * 4.6;
+  float e = 0.006;
+  vec2 f = folds(q, t);
+  float h = height(f);
+  vec2 g = vec2(height(folds(q + vec2(e, 0.0), t)) - h, height(folds(q + vec2(0.0, e), t)) - h) / e;
   vec3 n = normalize(vec3(-g, 1.1));
-  vec3 L = normalize(vec3(-0.55 + 0.3 * sin(t * 0.04 + uPhA.y), 0.45, 0.7));
+  vec3 L = normalize(vec3(-0.45 + 0.3 * sin(t * 0.035 + uPhA.y), 0.55, 0.7));
   vec3 H = normalize(L + vec3(0.0, 0.0, 1.0));
-  float diff = max(dot(n, L), 0.0);
-  float spec = pow(max(dot(n, H), 0.0), 22.0);
-  // Satin glows softly along the slopes that face the light, not only at the top.
-  float sheen = pow(max(dot(n, L), 0.0), 6.0);
-  float hollow = smoothstep(-1.3, 0.9, h);
+  float diff = clamp(dot(n, L), 0.0, 1.0);
+  float sheen = pow(max(dot(n, H), 0.0), 8.0);
+  float shade = smoothstep(-1.4, 1.2, h);
 
-  float m = smoothstep(-0.8, 0.8, sin(dot(p, vec2(1.1, -0.9)) + t * 0.04 + uPhA.x) + 0.3 * h);
-  vec3 cloth = mix(uC0, uC1, m);
-  cloth = mix(vec3(dot(cloth, vec3(0.299, 0.587, 0.114))), cloth, 1.25);
-  vec3 shine = mix(glow(cloth), vec3(1.0), 0.35);
+  // Satin's highlights: thin lines just off each crest, toward the light,
+  // fading in and out along their length; fainter ones on the small folds.
+  float along = 0.5 + 0.5 * sin(dot(q, vec2(0.9, 1.7)) * 0.8 + t * 0.06 + uPhA.y);
+  float line = pow(max(cos(f.x - 0.55), 0.0), 90.0) * smoothstep(0.0, 0.6, along);
+  line += 0.6 * pow(max(cos(f.y - 0.5), 0.0), 70.0) * smoothstep(0.35, 1.0, along) * shade;
+  line *= 0.35 + 0.65 * diff;
 
-  vec3 col = cloth * (0.16 + 1.05 * diff) * (0.38 + 0.62 * hollow);
-  col += glow(cloth) * 0.35 * sheen;
-  col += shine * 0.9 * spec * (1.0 + 1.1 * uBeat);
+  // The main colour with the second glowing through along slow bands.
+  float m = smoothstep(0.3, 1.0, sin(dot(p, vec2(1.3, 0.9)) * 1.6 + 0.5 * h + t * 0.03 + uPhA.x));
+  vec3 cloth = mix(uC0, mix(uC1, uC0, 0.3), m * 0.75);
+  cloth = mix(vec3(dot(cloth, vec3(0.299, 0.587, 0.114))), cloth, 1.15);
+  vec3 lit = mix(cloth, glow(cloth), 0.4);
+
+  vec3 col = cloth * (0.5 + 0.5 * diff) * (0.58 + 0.42 * shade);
+  col += lit * 0.25 * sheen;
+  col += mix(lit, vec3(1.0), 0.7) * 0.85 * line * (1.0 + 1.2 * uBeat);
+
+  // Dust in the light, drifting up slowly.
+  for (int i = 0; i < 14; i++) {
+    float fi = float(i);
+    vec2 c = vec2(hash1(fi * 5.31 + 0.4), hash1(fi * 9.17 + 0.9)) + vec2(0.004, 0.009) * t * (0.5 + hash1(fi * 2.3));
+    c = (fract(c) * 2.0 - 1.0) * vec2(uAspect * 0.5 + 0.05, 0.55);
+    float r = 0.004 + 0.012 * hash1(fi * 3.7 + 0.2);
+    float d = length(p - c);
+    col += vec3(1.0) * 0.16 * smoothstep(r * 2.5, 0.0, d) * (0.6 + 0.4 * sin(t * 0.7 + fi * 1.9));
+  }
+  col *= 1.25;
   gl_FragColor = vec4(tone(col), 1.0);
 }`;
 
@@ -421,7 +444,7 @@ export class MeshBackground {
   private playing = true;
   private dirty = true;
   private readonly unsubscribe: () => void;
-  private readonly ro: ResizeObserver;
+  private readonly ro: ResizeObserver | null = null;
   private loadToken = 0;
   private brightness = 1;
   private saturation = 1;
@@ -447,6 +470,8 @@ export class MeshBackground {
     look: BackgroundLook = "cover",
     /** For "custom": the theme's fragment shader. */
     fragment?: string,
+    /** A fixed size in pixels, for a still picture (see snapshot()): no resizing, no animation. */
+    fixed?: { width: number; height: number },
   ) {
     this.rich = look !== "cover";
     this.look = look;
@@ -456,7 +481,7 @@ export class MeshBackground {
       depth: false,
       stencil: false,
       powerPreference: "low-power",
-      preserveDrawingBuffer: false,
+      preserveDrawingBuffer: !!fixed,
     });
     if (!gl) throw new Error("WebGL is not available");
     this.gl = gl;
@@ -497,6 +522,13 @@ export class MeshBackground {
     this.palA = this.palB = palette(idle);
     this.upload(this.texA, 0, downsample(idle, this.rich));
 
+    if (fixed) {
+      canvas.width = fixed.width;
+      canvas.height = fixed.height;
+      gl.viewport(0, 0, fixed.width, fixed.height);
+      this.unsubscribe = () => {};
+      return;
+    }
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(canvas);
     this.resize();
@@ -505,7 +537,7 @@ export class MeshBackground {
 
   destroy() {
     this.unsubscribe();
-    this.ro.disconnect();
+    this.ro?.disconnect();
     this.gl.getExtension("WEBGL_lose_context")?.loseContext();
   }
 
@@ -555,9 +587,13 @@ export class MeshBackground {
     }) as [number, number, number];
   }
 
-  setCover(url: string | null) {
+  /** Fades to a new cover; resolves once its picture is in (or failed to load). */
+  setCover(url: string | null): Promise<void> {
     const token = ++this.loadToken;
+    let done = () => {};
+    const loaded = new Promise<void>((resolve) => (done = resolve));
     const apply = (src: CanvasImageSource) => {
+      done();
       if (token !== this.loadToken) return;
       // Commit any running fade so the new cover fades from what is on screen.
       if (this.fading) this.swap();
@@ -571,11 +607,31 @@ export class MeshBackground {
       this.mix = 0;
       this.fading = true;
     };
-    if (!url) return apply(fallbackCover());
+    if (!url) {
+      apply(fallbackCover());
+      return loaded;
+    }
     const img = new Image();
     img.decoding = "async";
     img.onload = () => apply(img);
+    img.onerror = () => done();
     img.src = url;
+    return loaded;
+  }
+
+  /**
+   * The picture as it settles, at `time` seconds into its motion, as a JPEG
+   * data URL: any fade and theme change finished, no beat. For a background
+   * made with a fixed size.
+   */
+  snapshot(time: number): string {
+    if (this.fading) this.swap();
+    this.theme = this.themeTarget;
+    this.seed = this.seedTarget.slice();
+    this.kick = this.beat = 0;
+    this.time = time;
+    this.draw();
+    return this.canvas.toDataURL("image/jpeg", 0.85);
   }
 
   private swap() {
@@ -611,7 +667,8 @@ export class MeshBackground {
   }
 
   private resize() {
-    const scale = this.rich ? GRADIENT_SCALE : SCALE;
+    // Silk's thin highlights need more pixels than the soft looks.
+    const scale = this.look === "silk" ? 0.5 : this.rich ? GRADIENT_SCALE : SCALE;
     const w = Math.max(48, Math.round(this.canvas.clientWidth * scale));
     const h = Math.max(48, Math.round(this.canvas.clientHeight * scale));
     if (this.canvas.width !== w || this.canvas.height !== h) {
@@ -822,4 +879,38 @@ export function noiseDataUrl(): string {
   }
   ctx.putImageData(img, 0, 0);
   return c.toDataURL("image/png");
+}
+
+export interface ThumbOptions {
+  light: boolean;
+  brightness: number;
+  saturation: number;
+  width: number;
+  height: number;
+  /** For "custom": the theme's shader. */
+  fragment?: string;
+  /** Where in its motion to catch it, seconds. */
+  time?: number;
+}
+
+/**
+ * A still picture of a background look with this cover, for the background
+ * picker. One short-lived WebGL context per picture; null if WebGL or the
+ * shader fails.
+ */
+export async function renderThumb(look: BackgroundLook, cover: string | null, o: ThumbOptions): Promise<string | null> {
+  let bg: MeshBackground;
+  try {
+    bg = new MeshBackground(document.createElement("canvas"), look, o.fragment, { width: o.width, height: o.height });
+  } catch {
+    return null;
+  }
+  try {
+    bg.setTheme(o.light);
+    bg.setScene(o.brightness, o.saturation, 0);
+    await bg.setCover(cover);
+    return bg.snapshot(o.time ?? 40);
+  } finally {
+    bg.destroy();
+  }
 }

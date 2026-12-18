@@ -1,6 +1,7 @@
 /**
  * Looping decoration — the live cover's drift, tilt, sheen and glow, the
- * playing bars of the sources — runs on the app's own frame clock. Its CSS
+ * now-playing card's record, the playing bars of the sources — runs on the
+ * app's own frame clock. Its CSS
  * animations stay paused and get their time from here, so the browser does
  * not redraw them (and the glass over them) at the display's full refresh
  * rate, 180 times a second on some screens.
@@ -20,7 +21,7 @@ export function installLoops() {
     if (savingOf(s)) return;
     all += dt;
     if (s.media?.playing) playing += dt;
-    for (const el of document.querySelectorAll<HTMLElement>(".lc.is-live")) el.style.setProperty("--loop-t", `${(-playing).toFixed(3)}s`);
+    for (const el of document.querySelectorAll<HTMLElement>(".lc.is-live, .np")) el.style.setProperty("--loop-t", `${(-playing).toFixed(3)}s`);
     for (const el of document.querySelectorAll<HTMLElement>(".src-eq, .widget-eq")) el.style.setProperty("--loop-t", `${(-all).toFixed(3)}s`);
   });
 }

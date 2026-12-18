@@ -30,6 +30,9 @@ export function MainWindow() {
   const idleMs = Math.max(1, look.idleSeconds) * 1000;
   const [idle, setIdle] = useState(false);
   const playing = useStore((s) => s.media?.playing ?? false);
+  // The song's card takes the middle when there is nothing to sing along to;
+  // the header then would show the same song twice.
+  const card = useStore((s) => !!s.media?.title && !!s.lyrics && s.lyrics.key === s.media.key && (s.lyrics.kind === "none" || s.lyrics.kind === "instrumental"));
   const timer = useRef(0);
 
   // Hide the chrome after a few seconds without mouse movement while playing.
@@ -96,7 +99,7 @@ export function MainWindow() {
         <main className="stage">
           <LyricsView mode="main" look={look.lyrics} suspended={settingsOpen} />
         </main>
-        <TitleBar showTrack={look.showHeader} />
+        <TitleBar showTrack={look.showHeader && !card} />
         {look.player !== "hidden" && <PlayerBar />}
       </div>
       <SettingsPage />

@@ -18,6 +18,7 @@ import "./styles/widget.css";
 import "./styles/editor.css";
 import "./styles/settings.css";
 import "./styles/cover.css";
+import "./styles/nowplaying.css";
 import "./styles/welcome.css";
 
 const label = getCurrentWindow().label;

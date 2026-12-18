@@ -54,6 +54,13 @@
     --lit 0.45s ease;
 }
 
+/* A colour washed into the glass (the tint prop), under the rim and sheen. */
+.lg-tinted {
+  background:
+    linear-gradient(rgba(var(--lg-tint), var(--lg-tint-a)), rgba(var(--lg-tint), calc(var(--lg-tint-a) * 0.6))),
+    var(--glass-tint);
+}
+
 .lg-refract {
   backdrop-filter: var(--lg-backdrop, blur(14px)) brightness(var(--glass-brightness));
 }
